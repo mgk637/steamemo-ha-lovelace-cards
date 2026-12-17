@@ -3,7 +3,7 @@
 # Replace every "gs108_YOUR_SERIAL" with your own sscpoe entity prefix
 # (lowercase device id, e.g. the "gs108..." part of sensor.<prefix>_lan1_link).
 #
-# LED colour convention: grey = disconnected/unavailable, lightgreen = 100M/10M, orange = 1.0G.
+# LED colour convention: grey = disconnected/unavailable, lightgreen = 1.0G (and PWR), orange = 100M/10M.
 # The PWR LED is lightgreen while at least one link sensor is available (switch reachable).
 
 template:
@@ -24,80 +24,80 @@ template:
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan1_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port2_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan2_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port3_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan3_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port4_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan4_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port5_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan5_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port6_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan6_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port7_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan7_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
       - name: gs108_port8_speed
         state: >
           {% set s = states("sensor.gs108_YOUR_SERIAL_lan8_link") %}
           {% if s in ["unavailable", "unknown", "disconnected"] %}
           grey
-          {% elif s in ["100M", "10M"] %}
-          lightgreen
-          {% else %}
+          {% elif s in ["100M", "10M", "100M half duplex", "10M half duplex"] %}
           orange
+          {% else %}
+          lightgreen
           {% endif %}
 
       # Number of active ports

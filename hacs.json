@@ -1,0 +1,6 @@
+{
+  "name": "Steamemo Switch Card",
+  "filename": "steamemo-switch-card.js",
+  "homeassistant": "2023.4.0",
+  "render_readme": true
+}

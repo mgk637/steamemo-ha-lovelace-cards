@@ -1,105 +1,124 @@
-# Steamemo HA Lovelace Cards
+# Steamemo Switch Card
 
-Visual Home Assistant Lovelace cards for **Steamemo cloud-managed switches**:
+A Home Assistant dashboard card for **Steamemo** cloud-managed switches. It draws the front of the switch, lights the LEDs from your [sscpoe](https://github.com/slydiman/sscpoe) entities, and shows a short summary plus a port list.
 
-- **Steamemo GPS204** – Gigabit PoE switch with an **SFP** port, RJ45 up-link and 4 PoE ports
-- **Steamemo GS108** – 8-port Cloud Managed Gigabit Switch
+It supports the two models in this repository:
 
-Both cards are built on top of the **sscpoe** integration (which exposes the switch ports as Home Assistant entities) and the [`lovelace-html-card`](https://github.com/PiotrMachowski/lovelace-html-card) custom card. They render the front panel of the switch with live LED indicators and a compact per-port status section below it.
+- **GPS204** — 4 PoE ports, RJ45 up-link, and an SFP port
+- **GS108** — 8-port Gigabit switch
+
+No template sensors. No extra images to copy. The pictures are inside the card.
 
 | GPS204 | GS108 |
 | --- | --- |
-| ![GPS204 preview](images/preview_gps204.png) | ![GS108 preview](images/preview_gs108.png) |
+| ![GPS204 in the light theme](images/card_gps204_light.png) | ![GS108 in the light theme](images/card_gs108_light.png) |
+| ![GPS204 in the dark theme](images/card_gps204_dark.png) | ![GS108 in the dark theme](images/card_gs108_dark.png) |
 
-## Features
+The same GPS204 card on a phone:
 
-### GPS204 card (`gps204/card.yaml`)
-- Front-panel image with live LEDs for **SFP**, VLAN (static), **PWR**, **UP-LINK (LAN1)** and **PoE ports 1–4**
-- Per-port PoE power (W) shown under ports 1–4 (`off` when the port's PoE is switched off)
-- Summary bar: number of active links, total PoE power (sum of ports 1–4), supply voltage, total RX/TX rate
-- Per-port rows for SFP (LAN2), up-link (LAN1) and ports 1–4 with link speed and live RX/TX rate (Mbit/s)
+![GPS204 on a narrow screen](images/card_gps204_mobile.png)
 
-### GS108 card (`gs108/card.yaml`)
-- Front-panel image with live LEDs for **PWR** and **ports 1–8**
-- Summary bar: number of active ports, total RX/TX rate
-- Per-port rows for ports 1–8 with link speed and live RX/TX rate (Mbit/s)
-- LED colour legend
+Pick the switch from a list. You do not have to type the serial if Home Assistant already has the device:
 
-### LED colour legend
+![Card editor](images/card_editor.png)
+
+## What it shows
+
+- The switch photo, with a live LED on each port
+- A row of large stats: active ports, and for the GPS204 also total PoE watts and voltage, plus total download and upload
+- A port table with speed and current rate (you can hide it)
+- A colour legend on **both** models
+
+### LED colours
 
 | Colour | Meaning |
 | --- | --- |
-| 🟠 `orange` | Link up at 1.0G (1000M) |
-| 🟢 `lightgreen` | Link up at 100M / 10M (PWR LED: switch online) |
-| ⚪ `grey` | Disconnected / unavailable |
+| Green | Link is up at **1.0G** (1000 Mbit). The **PWR** LED is also green while the switch is online. |
+| Orange | Link is up at **100 Mbit** or **10 Mbit** |
+| Grey | Disconnected, or the switch is offline |
 
-## Prerequisites
+On the GPS204, the SFP port is **LAN2** and the RJ45 up-link is **LAN1**.
 
-1. **sscpoe** integration installed and configured, so the switch entities exist, e.g.
-   `sensor.<prefix>_lan1_link`, `sensor.<prefix>_1_link`, `sensor.<prefix>_1_power`, `switch.<prefix>_1_poe`, …
-2. **lovelace-html-card** (PiotrMachowski) installed, e.g. via HACS, and registered as a Lovelace resource.
+Total PoE is the sum of ports 1–4. A port counts as 0 W while its PoE switch is off. The card does not use the sscpoe “total power” sensor for this.
 
-## Installation
+## Install with HACS
 
-### 1. Copy the images
+You need [HACS](https://hacs.xyz/) and the **sscpoe** integration, with the switch already added in Home Assistant.
 
-Copy the switch images into Home Assistant's `www` folder:
+1. Click the button. It opens this repository in HACS for you.
 
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mgk637&repository=steamemo-ha-lovelace-cards&category=plugin)
+
+2. Click **Download**.
+3. Refresh the Home Assistant page in your browser.
+
+### Add the card
+
+1. Edit the dashboard and choose **Add card**.
+2. Search for **Steamemo Switch Card**.
+3. Pick the model and the switch. The list is filled from the switches sscpoe has already created.
+4. Save.
+
+If the list is empty, the link / RX / TX sensors may still be disabled. In **Settings → Devices & services → sscpoe**, enable the link, RX and TX entities for the switch, then reload the page.
+
+You can also type the prefix yourself. Open any entity for the switch. The id looks like `sensor.gps204v3xxxxxxxxxxxx_lan1_link`. The prefix is the middle part, `gps204v3xxxxxxxxxxxx`, in lowercase. Cloud devices start with `cloud_`.
+
+## Install without HACS
+
+1. Download `steamemo-switch-card.js` from the [latest release](https://github.com/mgk637/steamemo-ha-lovelace-cards/releases/latest).
+2. Copy it to `/config/www/steamemo-switch-card.js`.
+3. Go to **Settings → Dashboards → Resources → Add resource**.
+4. URL: `/local/steamemo-switch-card.js`. Type: **JavaScript module**.
+5. Refresh the browser, then add the card as above.
+
+## Options
+
+| Option | Required | Default | What it does |
+| --- | --- | --- | --- |
+| `model` | yes | | `gps204` or `gs108` |
+| `prefix` | yes | | Lowercase sscpoe serial, for example `gps204v3xxxxxxxxxxxx` |
+| `title` | no | | Name shown above the switch |
+| `port_labels` | no | | Your own port names. GPS204 keys: `sfp`, `uplink`, `1`–`4`. GS108 keys: `1`–`8` |
+| `show_table` | no | `true` | Show or hide the port list |
+| `language` | no | `auto` | `auto` follows Home Assistant. `en` or `cs` forces English or Czech |
+
+### GPS204
+
+```yaml
+type: custom:steamemo-switch-card
+model: gps204
+prefix: gps204v3xxxxxxxxxxxx
+title: Hallway switch
+port_labels:
+  sfp: Fibre
+  uplink: Router
+  "1": Camera
+show_table: true
+language: auto
 ```
-/config/www/steamemo/steamemo_gps204_4.png
-/config/www/steamemo/steamemo_gs108.png
+
+The summary is active ports (out of 6), total PoE watts, voltage, and the download / upload total of all 6 ports.
+
+### GS108
+
+```yaml
+type: custom:steamemo-switch-card
+model: gs108
+prefix: gs108v2xxxxxxxxxxxx
+title: Office
 ```
 
-They are then served at `/local/steamemo/steamemo_gps204_4.png` and `/local/steamemo/steamemo_gs108.png`.
+The summary is active ports (out of 8) and the download / upload total of all 8 ports.
 
-### 2. Find your entity prefix
+## Old YAML cards
 
-Open **Settings → Devices & services → Entities**, filter by your switch and look at an entity id, e.g. `sensor.<prefix>_lan1_link`. The `<prefix>` is the lowercase device id and starts with `gps204` or `gs108`.
-
-### 3. Add the template sensors
-
-The cards use small helper sensors that translate link states into LED colours.
-
-- **YAML:** copy `gps204/template_sensors.yaml` and/or `gs108/template_sensors.yaml` into your `configuration.yaml` (under the existing `template:` key, if you already have one), then reload *Template entities* (or restart Home Assistant).
-- **UI helpers:** alternatively create each sensor via **Settings → Devices & services → Helpers → Create helper → Template → Sensor**, using the `name` and `state` template from the YAML files.
-
-In both cases replace:
-
-- `gps204_YOUR_SERIAL` with your GPS204 prefix
-- `gs108_YOUR_SERIAL` with your GS108 prefix
-
-> If you attach the helpers to the switch device, Home Assistant may prefix the generated entity ids (e.g. `sensor.<device_name>_poe_power`). The cards expect exactly `sensor.poe_*` / `sensor.gs108_*`, so rename the entity ids if needed.
-
-Created helpers:
-
-| GPS204 | GS108 |
-| --- | --- |
-| `sensor.poe_power` | `sensor.gs108_power` |
-| `sensor.poe_lan_speed` | `sensor.gs108_port1_speed` … `sensor.gs108_port8_speed` |
-| `sensor.poe_sfp_speed` | `sensor.gs108_active_ports` |
-| `sensor.poe_port1_speed` … `sensor.poe_port4_speed` | `sensor.gs108_total_rx` |
-| `sensor.poe_port1_power` … `sensor.poe_port4_power` | `sensor.gs108_total_tx` |
-| `sensor.poe_active_ports` | |
-| `sensor.poe_total_rx` | |
-| `sensor.poe_total_tx` | |
-| `sensor.poe_total_power` | |
-
-### 4. Add the cards
-
-Edit your dashboard → **Add card → Manual**, and paste the contents of `gps204/card.yaml` or `gs108/card.yaml`.
-
-Then, inside the pasted card, replace `gps204_YOUR_SERIAL` / `gs108_YOUR_SERIAL` with your own prefix (these appear in the per-port rows that read link speed and RX/TX directly from the sscpoe entities).
-
-## Notes
-
-- On the GPS204V3, sscpoe exposes the **SFP** port as **LAN2**; **LAN1** is the RJ45 up-link.
-- The cards are display-only; port controls (PoE on/off, extend mode) are not included.
-- The card labels are in Czech (`Aktivní`, `PoE celkem`, `Napětí`, `Odpojeno`); feel free to translate them in the card YAML.
+The previous version used `html-card` and template sensors. Those files are still in [`legacy/`](legacy/README.md) and still work if you want them. New installs should use this card instead.
 
 ## Credits
 
-- GPS204 card inspired by [samoswall/Steamemo-POE-switch-lovelace-card](https://github.com/samoswall/Steamemo-POE-switch-lovelace-card), whose GPS204 front-panel image (`steamemo_gps204_4.png`) is reused here.
-- Rendering relies on [PiotrMachowski/lovelace-html-card](https://github.com/PiotrMachowski/lovelace-html-card).
+The GPS204 front picture comes from [samoswall/Steamemo-POE-switch-lovelace-card](https://github.com/samoswall/Steamemo-POE-switch-lovelace-card).
+
+Switch data comes from [slydiman/sscpoe](https://github.com/slydiman/sscpoe).
 
 ## License
 
