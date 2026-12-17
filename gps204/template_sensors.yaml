@@ -133,3 +133,23 @@ template:
             states("sensor.gps204_YOUR_SERIAL_4_link")
           ] %}
           {{ links | reject("in", ["unavailable", "unknown", "disconnected"]) | list | count }} / 6
+
+      # Total current RX rate over SFP (LAN2), up-link (LAN1) and PoE ports 1-4 (Mbit/s)
+      - name: poe_total_rx
+        state: >
+          {% set vals = [states("sensor.gps204_YOUR_SERIAL_lan2_rx")|float(0), states("sensor.gps204_YOUR_SERIAL_lan1_rx")|float(0), states("sensor.gps204_YOUR_SERIAL_1_rx")|float(0), states("sensor.gps204_YOUR_SERIAL_2_rx")|float(0), states("sensor.gps204_YOUR_SERIAL_3_rx")|float(0), states("sensor.gps204_YOUR_SERIAL_4_rx")|float(0)] %}
+          {{ "%.2f" | format(vals | sum) }} Mbit/s
+
+      # Total current TX rate over SFP (LAN2), up-link (LAN1) and PoE ports 1-4 (Mbit/s)
+      - name: poe_total_tx
+        state: >
+          {% set vals = [states("sensor.gps204_YOUR_SERIAL_lan2_tx")|float(0), states("sensor.gps204_YOUR_SERIAL_lan1_tx")|float(0), states("sensor.gps204_YOUR_SERIAL_1_tx")|float(0), states("sensor.gps204_YOUR_SERIAL_2_tx")|float(0), states("sensor.gps204_YOUR_SERIAL_3_tx")|float(0), states("sensor.gps204_YOUR_SERIAL_4_tx")|float(0)] %}
+          {{ "%.2f" | format(vals | sum) }} Mbit/s
+
+      # Total PoE power: sum of ports 1-4 (only ports whose PoE switch is on).
+      # The sscpoe "total_power" sensor is not used because it does not reliably report the sum.
+      - name: poe_total_power
+        unit_of_measurement: W
+        state: >
+          {% set vals = [(states("sensor.gps204_YOUR_SERIAL_1_power")|float(0) if is_state("switch.gps204_YOUR_SERIAL_1_poe", "on") else 0), (states("sensor.gps204_YOUR_SERIAL_2_power")|float(0) if is_state("switch.gps204_YOUR_SERIAL_2_poe", "on") else 0), (states("sensor.gps204_YOUR_SERIAL_3_power")|float(0) if is_state("switch.gps204_YOUR_SERIAL_3_poe", "on") else 0), (states("sensor.gps204_YOUR_SERIAL_4_power")|float(0) if is_state("switch.gps204_YOUR_SERIAL_4_poe", "on") else 0)] %}
+          {{ "%.1f" | format(vals | sum) }}

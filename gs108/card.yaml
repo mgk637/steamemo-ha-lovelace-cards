@@ -17,7 +17,6 @@ content: |-
       <span><b>Aktivní:</b> [[sensor.gs108_active_ports]]</span>
       <span><b>↓</b> [[sensor.gs108_total_rx]]</span>
       <span><b>↑</b> [[sensor.gs108_total_tx]]</span>
-      <span class="gs108-muted">FW 6.0.240816</span>
     </div>
     <div class="gs108-grid">
       <div class="gs108-row"><span class="gs108-dot" style="background:[[sensor.gs108_port1_speed]];"></span><b>Port 1</b><span class="gs108-spd">[[sensor.gs108_YOUR_SERIAL_lan1_link]]</span><span class="gs108-tr">↓[[sensor.gs108_YOUR_SERIAL_lan1_rx]] ↑[[sensor.gs108_YOUR_SERIAL_lan1_tx]]</span></div>

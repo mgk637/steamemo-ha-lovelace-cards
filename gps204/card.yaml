@@ -18,9 +18,10 @@ content: |-
     </div>
     <div class="gps204-summary">
       <span><b>Aktivní:</b> [[sensor.poe_active_ports]]</span>
-      <span><b>PoE celkem:</b> [[sensor.gps204_YOUR_SERIAL_total_power]] W</span>
+      <span><b>PoE celkem:</b> [[sensor.poe_total_power]] W</span>
       <span><b>Napětí:</b> [[sensor.gps204_YOUR_SERIAL_voltage]] V</span>
-      <span class="gps204-muted">FW 6.0.250513</span>
+      <span><b>↓</b> [[sensor.poe_total_rx]]</span>
+      <span><b>↑</b> [[sensor.poe_total_tx]]</span>
     </div>
     <div class="gps204-grid">
       <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_sfp_speed]];"></span><b>SFP (LAN2)</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_lan2_link]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_lan2_rx]] ↑[[sensor.gps204_YOUR_SERIAL_lan2_tx]]</span></div>

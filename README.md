@@ -16,12 +16,12 @@ Both cards are built on top of the **sscpoe** integration (which exposes the swi
 ### GPS204 card (`gps204/card.yaml`)
 - Front-panel image with live LEDs for **SFP**, VLAN (static), **PWR**, **UP-LINK (LAN1)** and **PoE ports 1–4**
 - Per-port PoE power (W) shown under ports 1–4 (`off` when the port's PoE is switched off)
-- Summary bar: number of active links, total PoE power, supply voltage, firmware
+- Summary bar: number of active links, total PoE power (sum of ports 1–4), supply voltage, total RX/TX rate
 - Per-port rows for SFP (LAN2), up-link (LAN1) and ports 1–4 with link speed and live RX/TX rate (Mbit/s)
 
 ### GS108 card (`gs108/card.yaml`)
 - Front-panel image with live LEDs for **PWR** and **ports 1–8**
-- Summary bar: number of active ports, total RX/TX rate, firmware
+- Summary bar: number of active ports, total RX/TX rate
 - Per-port rows for ports 1–8 with link speed and live RX/TX rate (Mbit/s)
 - LED colour legend
 
@@ -80,14 +80,15 @@ Created helpers:
 | `sensor.poe_port1_speed` … `sensor.poe_port4_speed` | `sensor.gs108_total_rx` |
 | `sensor.poe_port1_power` … `sensor.poe_port4_power` | `sensor.gs108_total_tx` |
 | `sensor.poe_active_ports` | |
+| `sensor.poe_total_rx` | |
+| `sensor.poe_total_tx` | |
+| `sensor.poe_total_power` | |
 
 ### 4. Add the cards
 
 Edit your dashboard → **Add card → Manual**, and paste the contents of `gps204/card.yaml` or `gs108/card.yaml`.
 
 Then, inside the pasted card, replace `gps204_YOUR_SERIAL` / `gs108_YOUR_SERIAL` with your own prefix (these appear in the per-port rows that read link speed and RX/TX directly from the sscpoe entities).
-
-Optionally update the firmware text in the summary bar (`FW …`) to match your device, or remove it.
 
 ## Notes
 
