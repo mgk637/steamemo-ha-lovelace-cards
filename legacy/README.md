@@ -45,7 +45,7 @@ Edit the dashboard → **Add card → Manual**, and paste `legacy/gps204/card.ya
 
 | Colour | Meaning |
 | --- | --- |
-| Green (`lightgreen`) | 1.0G (1000 Mbit), and the PWR LED |
+| Green (`lightgreen`) | 1.0G / PWR — 1000 Mbit, and the power LED |
 | Orange | 100 Mbit or 10 Mbit |
 | Grey | Disconnected |
 

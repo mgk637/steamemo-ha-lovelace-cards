@@ -32,9 +32,8 @@ content: |-
       <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_port4_speed]];"></span><b>Port 4</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_4_link]] · [[sensor.poe_port4_power]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_4_rx]] ↑[[sensor.gps204_YOUR_SERIAL_4_tx]]</span></div>
     </div>
     <div class="gps204-legend">
-      <span><i style="background:lightgreen;"></i>1.0G</span>
+      <span><i style="background:lightgreen;"></i>1.0G / PWR</span>
       <span><i style="background:orange;"></i>100M / 10M</span>
-      <span><i style="background:lightgreen;"></i>PWR</span>
       <span><i style="background:grey;"></i>Odpojeno</span>
     </div>
   </div>

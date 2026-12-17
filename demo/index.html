@@ -216,9 +216,9 @@
     check(!gps.shadowRoot.textContent.includes("1.1 W") || gps.shadowRoot.querySelector('[data-field="poe"] .stat-value').textContent !== "1.1", "summary is not port 4");
 
     const legend = gps.shadowRoot.querySelector(".legend").textContent;
-    check(legend.includes("1.0G") && legend.includes("100M / 10M") && legend.includes("PWR") && legend.includes("Disconnected"), "gps204 legend " + legend);
+    check(legend.includes("1.0G / PWR") && legend.includes("100M / 10M") && legend.includes("Disconnected"), "gps204 legend " + legend);
     const swatches = Array.from(gps.shadowRoot.querySelectorAll(".legend i")).map((node) => node.style.backgroundColor);
-    check(swatches[0] === "lightgreen" && swatches[1] === "orange" && swatches[2] === "lightgreen" && swatches[3] === "grey", "legend colours " + swatches.join(","));
+    check(swatches.length === 3 && swatches[0] === "lightgreen" && swatches[1] === "orange" && swatches[2] === "grey", "legend colours " + swatches.join(","));
 
     check(value(gs, "active") === "6 / 8", "gs active " + value(gs, "active"));
     check(value(gs, "rx") === "37.00" && value(gs, "tx") === "7.50", "gs rates");
@@ -226,7 +226,7 @@
     check(gs.shadowRoot.querySelectorAll(".stat").length === 3, "gs108 has 3 stat tiles");
     check(led(gs, "1") === "lightgreen" && led(gs, "8") === "orange" && led(gs, "4") === "grey" && led(gs, "pwr") === "lightgreen", "gs108 LED colours");
     const gsLegend = gs.shadowRoot.querySelector(".legend");
-    check(!!gsLegend && gsLegend.textContent.includes("1.0G") && gsLegend.textContent.includes("100M / 10M") && gsLegend.textContent.includes("PWR"), "gs108 legend");
+    check(!!gsLegend && gsLegend.querySelectorAll("i").length === 3 && gsLegend.textContent.includes("1.0G / PWR") && gsLegend.textContent.includes("100M / 10M"), "gs108 legend");
 
     const px = parseFloat(getComputedStyle(gps.shadowRoot.querySelector(".stat-value")).fontSize);
     check(px >= 15, "stat value font " + px);

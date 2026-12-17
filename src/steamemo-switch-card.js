@@ -46,7 +46,7 @@
       sfp: "SFP (LAN2)",
       pwr: "PWR",
       vlan: "VLAN",
-      legendGig: "1.0G",
+      legendGig: "1.0G / PWR",
       legendFast: "100M / 10M",
       legendOff: "Disconnected",
       mbit: "Mbit/s",
@@ -103,7 +103,7 @@
       sfp: "SFP (LAN2)",
       pwr: "PWR",
       vlan: "VLAN",
-      legendGig: "1.0G",
+      legendGig: "1.0G / PWR",
       legendFast: "100M / 10M",
       legendOff: "Odpojeno",
       mbit: "Mbit/s",
@@ -1020,7 +1020,6 @@
       <div class="legend">
         <span><i style="background:lightgreen"></i>${esc(s.legendGig)}</span>
         <span><i style="background:orange"></i>${esc(s.legendFast)}</span>
-        <span><i style="background:lightgreen"></i>${esc(s.pwr)}</span>
         <span><i style="background:grey"></i>${esc(s.legendOff)}</span>
       </div>
     `;

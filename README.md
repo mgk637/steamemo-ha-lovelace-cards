@@ -33,7 +33,7 @@ Pick the switch from a list. You do not have to type the serial if Home Assistan
 
 | Colour | Meaning |
 | --- | --- |
-| Green | Link is up at **1.0G** (1000 Mbit). The **PWR** LED is also green while the switch is online. |
+| Green (`1.0G / PWR`) | Link is up at **1.0G** (1000 Mbit). The power LED uses the same green while the switch is online. |
 | Orange | Link is up at **100 Mbit** or **10 Mbit** |
 | Grey | Disconnected, or the switch is offline |
 

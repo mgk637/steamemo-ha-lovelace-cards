@@ -29,9 +29,8 @@ content: |-
       <div class="gs108-row"><span class="gs108-dot" style="background:[[sensor.gs108_port8_speed]];"></span><b>Port 8</b><span class="gs108-spd">[[sensor.gs108_YOUR_SERIAL_lan8_link]]</span><span class="gs108-tr">↓[[sensor.gs108_YOUR_SERIAL_lan8_rx]] ↑[[sensor.gs108_YOUR_SERIAL_lan8_tx]]</span></div>
     </div>
     <div class="gs108-legend">
-      <span><i style="background:lightgreen;"></i>1.0G</span>
+      <span><i style="background:lightgreen;"></i>1.0G / PWR</span>
       <span><i style="background:orange;"></i>100M / 10M</span>
-      <span><i style="background:lightgreen;"></i>PWR</span>
       <span><i style="background:grey;"></i>Odpojeno</span>
       <span class="gs108-muted">Mbit/s</span>
     </div>
