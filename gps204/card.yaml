@@ -1,0 +1,47 @@
+type: custom:html-card
+content: |-
+  <div class="gps204-card">
+    <div class="gps204-imgwrap">
+      <img src="/local/steamemo/steamemo_gps204_4.png?v=1" alt="Steamemo GPS204" />
+      <span class="gps204-led" title="SFP (LAN2)" style="left:18.20%;top:23.50%;background:[[sensor.poe_sfp_speed]];"></span>
+      <span class="gps204-led" title="VLAN" style="left:25.00%;top:22.95%;background:grey;"></span>
+      <span class="gps204-led" title="PWR" style="left:29.10%;top:22.95%;background:[[sensor.poe_power]];"></span>
+      <span class="gps204-led" title="UP-LINK (LAN1)" style="left:40.20%;top:23.36%;background:[[sensor.poe_lan_speed]];"></span>
+      <span class="gps204-led" title="Port 1" style="left:51.20%;top:24.59%;background:[[sensor.poe_port1_speed]];"></span>
+      <span class="gps204-led" title="Port 2" style="left:62.50%;top:25.00%;background:[[sensor.poe_port2_speed]];"></span>
+      <span class="gps204-led" title="Port 3" style="left:73.90%;top:25.00%;background:[[sensor.poe_port3_speed]];"></span>
+      <span class="gps204-led" title="Port 4" style="left:85.50%;top:25.00%;background:[[sensor.poe_port4_speed]];"></span>
+      <span class="gps204-w" style="left:51.2%;">[[sensor.poe_port1_power]]</span>
+      <span class="gps204-w" style="left:62.5%;">[[sensor.poe_port2_power]]</span>
+      <span class="gps204-w" style="left:73.9%;">[[sensor.poe_port3_power]]</span>
+      <span class="gps204-w" style="left:85.5%;">[[sensor.poe_port4_power]]</span>
+    </div>
+    <div class="gps204-summary">
+      <span><b>Aktivní:</b> [[sensor.poe_active_ports]]</span>
+      <span><b>PoE celkem:</b> [[sensor.gps204_YOUR_SERIAL_total_power]] W</span>
+      <span><b>Napětí:</b> [[sensor.gps204_YOUR_SERIAL_voltage]] V</span>
+      <span class="gps204-muted">FW 6.0.250513</span>
+    </div>
+    <div class="gps204-grid">
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_sfp_speed]];"></span><b>SFP (LAN2)</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_lan2_link]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_lan2_rx]] ↑[[sensor.gps204_YOUR_SERIAL_lan2_tx]]</span></div>
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_lan_speed]];"></span><b>Uplink (LAN1)</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_lan1_link]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_lan1_rx]] ↑[[sensor.gps204_YOUR_SERIAL_lan1_tx]]</span></div>
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_port1_speed]];"></span><b>Port 1</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_1_link]] · [[sensor.poe_port1_power]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_1_rx]] ↑[[sensor.gps204_YOUR_SERIAL_1_tx]]</span></div>
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_port2_speed]];"></span><b>Port 2</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_2_link]] · [[sensor.poe_port2_power]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_2_rx]] ↑[[sensor.gps204_YOUR_SERIAL_2_tx]]</span></div>
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_port3_speed]];"></span><b>Port 3</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_3_link]] · [[sensor.poe_port3_power]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_3_rx]] ↑[[sensor.gps204_YOUR_SERIAL_3_tx]]</span></div>
+      <div class="gps204-row"><span class="gps204-dot" style="background:[[sensor.poe_port4_speed]];"></span><b>Port 4</b><span class="gps204-spd">[[sensor.gps204_YOUR_SERIAL_4_link]] · [[sensor.poe_port4_power]]</span><span class="gps204-tr">↓[[sensor.gps204_YOUR_SERIAL_4_rx]] ↑[[sensor.gps204_YOUR_SERIAL_4_tx]]</span></div>
+    </div>
+  </div>
+  <style>
+  .gps204-card { font-size: 12px; color: var(--primary-text-color); }
+  .gps204-imgwrap { position: relative; width: 100%; line-height: 0; border-radius: 6px; overflow: hidden; background: #111; }
+  .gps204-imgwrap img { width: 100%; height: auto; display: block; }
+  .gps204-led { position: absolute; width: 2.1%; aspect-ratio: 1/1; border-radius: 50%; transform: translate(-50%, -50%); border: 1px solid rgba(0,0,0,0.75); box-shadow: 0 0 4px rgba(0,0,0,0.6); }
+  .gps204-w { position: absolute; top: 61%; transform: translate(-50%, -50%); font-size: 10px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; white-space: nowrap; }
+  .gps204-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; padding: 6px 8px; border-radius: 8px; background: var(--secondary-background-color, rgba(127,127,127,0.12)); font-size: 12px; }
+  .gps204-muted { opacity: 0.7; margin-left: auto; }
+  .gps204-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 10px; margin-top: 8px; }
+  .gps204-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; background: var(--secondary-background-color, rgba(127,127,127,0.08)); font-size: 11.5px; }
+  .gps204-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.35); }
+  .gps204-spd { opacity: 0.85; }
+  .gps204-tr { margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.8; font-size: 11px; }
+  </style>

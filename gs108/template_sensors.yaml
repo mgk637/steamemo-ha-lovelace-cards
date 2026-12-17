@@ -1,0 +1,119 @@
+# Steamemo GS108 – template sensors (modern `template:` syntax for configuration.yaml)
+#
+# Replace every "gs108_YOUR_SERIAL" with your own sscpoe entity prefix
+# (lowercase device id, e.g. the "gs108..." part of sensor.<prefix>_lan1_link).
+#
+# LED colour convention: grey = disconnected/unavailable, lightgreen = 100M/10M, orange = 1.0G.
+# The PWR LED is lightgreen while at least one link sensor is available (switch reachable).
+
+template:
+  - sensor:
+      # PWR LED
+      - name: gs108_power
+        state: >
+          {% set links = [states("sensor.gs108_YOUR_SERIAL_lan1_link"), states("sensor.gs108_YOUR_SERIAL_lan2_link"), states("sensor.gs108_YOUR_SERIAL_lan3_link"), states("sensor.gs108_YOUR_SERIAL_lan4_link"), states("sensor.gs108_YOUR_SERIAL_lan5_link"), states("sensor.gs108_YOUR_SERIAL_lan6_link"), states("sensor.gs108_YOUR_SERIAL_lan7_link"), states("sensor.gs108_YOUR_SERIAL_lan8_link")] %}
+          {% if links | reject("in", ["unavailable", "unknown"]) | list | count > 0 %}
+          lightgreen
+          {% else %}
+          grey
+          {% endif %}
+
+      # Port 1-8 link LEDs
+      - name: gs108_port1_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan1_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port2_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan2_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port3_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan3_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port4_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan4_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port5_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan5_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port6_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan6_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port7_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan7_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: gs108_port8_speed
+        state: >
+          {% set s = states("sensor.gs108_YOUR_SERIAL_lan8_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+
+      # Number of active ports
+      - name: gs108_active_ports
+        state: >
+          {% set links = [states("sensor.gs108_YOUR_SERIAL_lan1_link"), states("sensor.gs108_YOUR_SERIAL_lan2_link"), states("sensor.gs108_YOUR_SERIAL_lan3_link"), states("sensor.gs108_YOUR_SERIAL_lan4_link"), states("sensor.gs108_YOUR_SERIAL_lan5_link"), states("sensor.gs108_YOUR_SERIAL_lan6_link"), states("sensor.gs108_YOUR_SERIAL_lan7_link"), states("sensor.gs108_YOUR_SERIAL_lan8_link")] %}
+          {{ links | reject("in", ["unavailable", "unknown", "disconnected"]) | list | count }} / 8
+
+      # Sum of current RX rate over all ports (Mbit/s)
+      - name: gs108_total_rx
+        state: >
+          {% set vals = [states("sensor.gs108_YOUR_SERIAL_lan1_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan2_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan3_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan4_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan5_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan6_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan7_rx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan8_rx")|float(0)] %}
+          {{ "%.2f" | format(vals | sum) }} Mbit/s
+
+      # Sum of current TX rate over all ports (Mbit/s)
+      - name: gs108_total_tx
+        state: >
+          {% set vals = [states("sensor.gs108_YOUR_SERIAL_lan1_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan2_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan3_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan4_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan5_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan6_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan7_tx")|float(0), states("sensor.gs108_YOUR_SERIAL_lan8_tx")|float(0)] %}
+          {{ "%.2f" | format(vals | sum) }} Mbit/s

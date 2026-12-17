@@ -1,0 +1,135 @@
+# Steamemo GPS204 – template sensors (modern `template:` syntax for configuration.yaml)
+#
+# Replace every "gps204_YOUR_SERIAL" with your own sscpoe entity prefix
+# (lowercase device id, e.g. the "gps204..." part of sensor.<prefix>_voltage).
+#
+# LED colour convention: grey = disconnected/unavailable, lightgreen = 100M/10M, orange = 1.0G.
+# On the GPS204V3 the SFP port is exposed by sscpoe as "LAN2"; LAN1 is the RJ45 up-link.
+
+template:
+  - sensor:
+      # PWR LED
+      - name: poe_power
+        state: >
+          {% if is_state("sensor.gps204_YOUR_SERIAL_voltage", "unavailable") %}
+          grey
+          {% else %}
+          lightgreen
+          {% endif %}
+
+      # RJ45 up-link (LAN1) LED
+      - name: poe_lan_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_lan1_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+
+      # SFP port (LAN2) LED
+      - name: poe_sfp_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_lan2_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+
+      # PoE port 1-4 link LEDs
+      - name: poe_port1_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_1_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: poe_port2_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_2_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: poe_port3_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_3_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+      - name: poe_port4_speed
+        state: >
+          {% set s = states("sensor.gps204_YOUR_SERIAL_4_link") %}
+          {% if s in ["unavailable", "unknown", "disconnected"] %}
+          grey
+          {% elif s in ["100M", "10M"] %}
+          lightgreen
+          {% else %}
+          orange
+          {% endif %}
+
+      # PoE port 1-4 power labels
+      - name: poe_port1_power
+        state: >
+          {% if is_state("sensor.gps204_YOUR_SERIAL_1_power", "unavailable") %}
+          --
+          {% elif is_state("switch.gps204_YOUR_SERIAL_1_poe", "off") %}
+          off
+          {% else %}
+          {{ states("sensor.gps204_YOUR_SERIAL_1_power") }} W
+          {% endif %}
+      - name: poe_port2_power
+        state: >
+          {% if is_state("sensor.gps204_YOUR_SERIAL_2_power", "unavailable") %}
+          --
+          {% elif is_state("switch.gps204_YOUR_SERIAL_2_poe", "off") %}
+          off
+          {% else %}
+          {{ states("sensor.gps204_YOUR_SERIAL_2_power") }} W
+          {% endif %}
+      - name: poe_port3_power
+        state: >
+          {% if is_state("sensor.gps204_YOUR_SERIAL_3_power", "unavailable") %}
+          --
+          {% elif is_state("switch.gps204_YOUR_SERIAL_3_poe", "off") %}
+          off
+          {% else %}
+          {{ states("sensor.gps204_YOUR_SERIAL_3_power") }} W
+          {% endif %}
+      - name: poe_port4_power
+        state: >
+          {% if is_state("sensor.gps204_YOUR_SERIAL_4_power", "unavailable") %}
+          --
+          {% elif is_state("switch.gps204_YOUR_SERIAL_4_poe", "off") %}
+          off
+          {% else %}
+          {{ states("sensor.gps204_YOUR_SERIAL_4_power") }} W
+          {% endif %}
+
+      # Number of active links (SFP + up-link + PoE ports 1-4)
+      - name: poe_active_ports
+        state: >
+          {% set links = [
+            states("sensor.gps204_YOUR_SERIAL_lan2_link"),
+            states("sensor.gps204_YOUR_SERIAL_lan1_link"),
+            states("sensor.gps204_YOUR_SERIAL_1_link"),
+            states("sensor.gps204_YOUR_SERIAL_2_link"),
+            states("sensor.gps204_YOUR_SERIAL_3_link"),
+            states("sensor.gps204_YOUR_SERIAL_4_link")
+          ] %}
+          {{ links | reject("in", ["unavailable", "unknown", "disconnected"]) | list | count }} / 6
