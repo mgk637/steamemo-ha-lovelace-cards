@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
 
   const STRINGS = {
     en: {
@@ -1050,16 +1050,15 @@
     }
 
     getCardSize() {
-      if (!this._config) return 4;
-      return this._config.show_table ? (this._config.model === "gs108" ? 7 : 6) : 3;
+      if (!this._config || this._config.show_table === false) return 4;
+      return this._config.model === "gs108" ? 8 : 7;
     }
 
     getGridOptions() {
-      const table = !this._config || this._config.show_table;
       return {
         columns: 12,
         min_columns: 6,
-        rows: table ? 6 : 3,
+        rows: "auto",
       };
     }
 
