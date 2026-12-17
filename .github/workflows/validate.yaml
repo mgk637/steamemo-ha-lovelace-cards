@@ -17,6 +17,10 @@ jobs:
         uses: hacs/action@main
         with:
           category: plugin
+          # HACS also requires GitHub repository topics. This token cannot
+          # change repository settings, so that one check is skipped.
+          # Add home-assistant, hacs, and lovelace under the repo About gear.
+          ignore: topics
 
   dist:
     name: Built card
