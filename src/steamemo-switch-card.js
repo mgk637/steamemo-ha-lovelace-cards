@@ -22,6 +22,25 @@
       unavailable: "Unavailable",
       unknown: "Unknown",
       off: "off",
+      poeOff: "PoE off",
+      turnOffAsk: "Turn PoE off on {port}?",
+      turnOffWarn: "Devices powered from this port will lose power.",
+      turnOff: "Turn PoE off",
+      turnOn: "Turn PoE on",
+      extend: "Extend (250 m)",
+      extendStateOn: "On",
+      extendStateOff: "Off",
+      lockedTitle: "This port is locked",
+      lockedBody: "PoE cannot be turned off from this card.",
+      lockedMissing: "Its PoE switch is disabled in Home Assistant. Live power is still shown and still counts toward the total.",
+      close: "Close",
+      controls: "Allow turning ports on and off",
+      confirmActions: "Ask before turning PoE off",
+      lockedPorts: "Locked ports",
+      lockedHint: "Tick a port to stop this card turning its PoE off. Disabling that PoE switch in Home Assistant locks it as well, and its wattage is still counted.",
+      lock: "Lock",
+      poeUnavailable: "PoE switch is unavailable.",
+      extendUnavailable: "Extend is unavailable.",
       port: "Port",
       uplink: "Uplink (LAN1)",
       sfp: "SFP (LAN2)",
@@ -60,6 +79,25 @@
       unavailable: "Nedostupné",
       unknown: "Neznámé",
       off: "vyp.",
+      poeOff: "PoE vypnuto",
+      turnOffAsk: "Vypnout PoE na {port}?",
+      turnOffWarn: "Zařízení napájená z tohoto portu ztratí napájení.",
+      turnOff: "Vypnout PoE",
+      turnOn: "Zapnout PoE",
+      extend: "Extend (250 m)",
+      extendStateOn: "Zapnuto",
+      extendStateOff: "Vypnuto",
+      lockedTitle: "Tento port je zamčený",
+      lockedBody: "PoE odtud nelze vypnout.",
+      lockedMissing: "Jeho PoE spínač je v Home Assistant vypnutý. Příkon se dál zobrazuje a počítá do součtu.",
+      close: "Zavřít",
+      controls: "Povolit zapínání a vypínání portů",
+      confirmActions: "Ptát se před vypnutím PoE",
+      lockedPorts: "Zamčené porty",
+      lockedHint: "Zaškrtnutý port karta nevypne. Když v Home Assistant vypnete jeho PoE spínač, zamkne se také a příkon se dál počítá.",
+      lock: "Zamknout",
+      poeUnavailable: "PoE spínač není dostupný.",
+      extendUnavailable: "Extend není dostupný.",
       port: "Port",
       uplink: "Uplink (LAN1)",
       sfp: "SFP (LAN2)",
@@ -254,21 +292,39 @@
         if (trimmed) port_labels[String(key)] = trimmed;
       });
     }
-    const showRaw = config.show_table;
-    const show_table = !(
-      showRaw === false ||
-      showRaw === 0 ||
-      showRaw === "0" ||
-      String(showRaw).toLowerCase() === "false"
-    );
     return {
       model: model,
       prefix: prefix,
       title: config.title ? String(config.title).trim() : "",
       language: config.language ? String(config.language).trim() : "auto",
-      show_table: show_table,
+      show_table: !flagOff(config.show_table),
+      enable_controls: !flagOff(config.enable_controls),
+      confirm_actions: !flagOff(config.confirm_actions),
       port_labels: port_labels,
+      locked_ports: normalizeLocked(config.locked_ports),
     };
+  }
+
+  function flagOff(value) {
+    return value === false || value === 0 || value === "0" || String(value).toLowerCase() === "false";
+  }
+
+  function normalizeLocked(value) {
+    const list = Array.isArray(value) ? value : value == null || value === "" ? [] : String(value).split(/[\s,]+/);
+    const out = [];
+    list.forEach((item) => {
+      const key = String(item).trim().toLowerCase();
+      if (!key) return;
+      if (key === "lan1" || key === "uplink") out.push("uplink");
+      else if (key === "lan2" || key === "sfp") out.push("sfp");
+      else out.push(key);
+    });
+    return Array.from(new Set(out));
+  }
+
+  function isListedLocked(config, key) {
+    const locked = (config && config.locked_ports) || [];
+    return locked.indexOf(String(key)) !== -1;
   }
 
   function rowKeys(model) {
@@ -281,8 +337,12 @@
     const rx = stateOf(states, sensorId(prefix, suffix, "rx"));
     const tx = stateOf(states, sensorId(prefix, suffix, "tx"));
     const numeric = model === "gps204" && /^[0-9]+$/.test(String(key));
-    const power = numeric ? stateOf(states, sensorId(prefix, suffix, "power")) : undefined;
-    const poe = numeric ? stateOf(states, "switch." + prefix + "_" + suffix + "_poe") : undefined;
+    const powerId = numeric ? sensorId(prefix, suffix, "power") : "";
+    const poeId = numeric ? "switch." + prefix + "_" + suffix + "_poe" : "";
+    const extendId = "switch." + prefix + "_" + suffix + "_extend";
+    const power = powerId ? stateOf(states, powerId) : undefined;
+    const poePresent = !!(poeId && states && states[poeId]);
+    const extendPresent = !!(states && states[extendId]);
     return {
       key: key,
       suffix: suffix,
@@ -290,10 +350,25 @@
       rx: rx,
       tx: tx,
       power: power,
-      poe: poe,
+      poe: poePresent ? stateOf(states, poeId) : undefined,
+      poePresent: poePresent,
+      extend: extendPresent ? stateOf(states, extendId) : undefined,
+      extendPresent: extendPresent,
       linkId: sensorId(prefix, suffix, "link"),
-      powerId: numeric ? sensorId(prefix, suffix, "power") : "",
+      powerId: powerId,
+      poeId: poeId,
+      extendId: extendPresent ? extendId : "",
     };
+  }
+
+  function poeExplicitlyOff(port) {
+    return !!(port && port.poePresent && String(port.poe).toLowerCase() === "off");
+  }
+
+  function portLocked(config, port) {
+    if (!port) return false;
+    if (isListedLocked(config, port.key)) return true;
+    return !!(port.powerId && !port.poePresent);
   }
 
   function hasAnyEntity(states, model, prefix) {
@@ -365,8 +440,8 @@
 
   function powerText(port, s) {
     if (!port.powerId) return "";
+    if (poeExplicitlyOff(port)) return s.poeOff;
     if (isMissing(port.power)) return "—";
-    if (String(port.poe).toLowerCase() === "off") return s.off;
     return fixed(parseNum(port.power), 1) + " W";
   }
 
@@ -398,7 +473,8 @@
       spec.rows.forEach((key) => {
         const port = ports[key];
         if (!port.powerId) return;
-        if (String(port.poe).toLowerCase() === "on") poe += parseNum(port.power);
+        if (poeExplicitlyOff(port)) return;
+        poe += parseNum(port.power);
       });
     }
 
@@ -425,6 +501,7 @@
       const name = portName(cfg, cfg.model, led.key, s);
       return {
         key: led.key,
+        kind: led.kind,
         left: led.left,
         top: led.top,
         color: color,
@@ -437,11 +514,14 @@
     const watts = spec.leds
       .filter((led) => led.watt)
       .map((led) => {
+        const port = ports[led.key];
         return {
           key: led.key,
           left: led.left,
-          text: powerText(ports[led.key], s),
-          entity: ports[led.key].powerId,
+          text: powerText(port, s),
+          off: poeExplicitlyOff(port),
+          locked: portLocked(cfg, port),
+          entity: port.powerId,
         };
       });
 
@@ -449,14 +529,19 @@
       const port = ports[key];
       const name = portName(cfg, cfg.model, key, s);
       const speed = formatLink(port.link, s);
-      const extra = port.powerId ? " · " + powerText(port, s) : "";
+      const poeLabel = port.powerId ? powerText(port, s) : "";
       return {
         key: key,
         name: name,
-        speed: speed + extra,
+        speed: poeLabel ? speed + " · " + poeLabel : speed,
         rate: "↓ " + fixed(parseNum(port.rx), 2) + " ↑ " + fixed(parseNum(port.tx), 2),
         color: linkColor(port.link),
         entity: port.linkId,
+        off: poeExplicitlyOff(port),
+        locked: portLocked(cfg, port),
+        lockedByConfig: isListedLocked(cfg, key),
+        lockedByMissing: !!(port.powerId && !port.poePresent),
+        controllable: !!(port.powerId || port.extendPresent || portLocked(cfg, port)),
       };
     });
 
@@ -477,6 +562,9 @@
       lang: lang,
       banner: banner,
       showTable: cfg.show_table,
+      enableControls: cfg.enable_controls,
+      confirmActions: cfg.confirm_actions,
+      ports: ports,
       image: IMAGES[spec.image],
       alt: spec.alt,
       ledSize: spec.ledSize,
@@ -503,6 +591,7 @@
       ids.push(sensorId(prefix, suffix, "link"));
       ids.push(sensorId(prefix, suffix, "rx"));
       ids.push(sensorId(prefix, suffix, "tx"));
+      ids.push("switch." + prefix + "_" + suffix + "_extend");
       if (model === "gps204" && /^[0-9]+$/.test(String(key))) {
         ids.push(sensorId(prefix, suffix, "power"));
         ids.push("switch." + prefix + "_" + suffix + "_poe");
@@ -633,6 +722,9 @@
       position: absolute;
       top: var(--watt-top, 61%);
       transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
       font-size: clamp(8px, 2.5cqw, 11px);
       font-weight: 650;
       line-height: 1;
@@ -641,6 +733,11 @@
       white-space: nowrap;
       cursor: pointer;
     }
+    .watt.poe-off { opacity: 0.5; }
+    .bolt { color: #ffd15c; display: inline-flex; }
+    .bolt svg, .lock svg { display: block; }
+    .lock { display: inline-flex; flex: 0 0 auto; }
+    .watt .lock svg { filter: drop-shadow(0 1px 1px #000); }
     .summary {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -715,6 +812,99 @@
       outline: 2px solid var(--primary-color, #03a9f4);
       outline-offset: 1px;
     }
+    button.row.poe-off { opacity: 0.62; }
+    button.row .name { display: inline-flex; align-items: center; gap: 4px; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.48);
+    }
+    .modal-card {
+      width: min(400px, 100%);
+      box-sizing: border-box;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--ha-card-background, var(--card-background-color, #fff));
+      color: var(--primary-text-color, inherit);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+    }
+    .modal-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+    .modal-poe {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .modal-poe.poe-off { opacity: 0.6; font-weight: 650; }
+    .warn {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--error-color, #d32f2f) 14%, transparent);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .note {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--secondary-text-color, inherit);
+    }
+    .modal button.action, .modal button.close {
+      width: 100%;
+      min-height: 42px;
+      margin: 0 0 8px;
+      border: 0;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal button.action { background: var(--error-color, #d32f2f); color: #fff; }
+    .modal button.action.safe { background: var(--primary-color, #03a9f4); }
+    .modal button.action:disabled, .modal button.extend:disabled { opacity: 0.45; cursor: default; }
+    .modal button.close {
+      background: color-mix(in srgb, var(--primary-text-color, #000) 8%, transparent);
+      color: inherit;
+    }
+    .extend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--primary-text-color, #000) 6%, transparent);
+    }
+    .extend-name { font-weight: 700; font-size: 14px; }
+    .extend-state { font-size: 12px; color: var(--secondary-text-color, inherit); }
+    .modal button.extend {
+      min-width: 72px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 0;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      background: color-mix(in srgb, var(--primary-text-color, #000) 14%, transparent);
+      color: inherit;
+    }
+    .modal button.extend[aria-pressed="true"] { background: var(--primary-color, #03a9f4); color: #fff; }
     .dot {
       width: 8px;
       height: 8px;
@@ -769,6 +959,9 @@
     }
   `;
 
+  const BOLT = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11 21h-1l1-7H7.5c-.4 0-.5-.3-.3-.6L13 3h1l-1 7h3.5c.4 0 .5.3.3.6L11 21z"/></svg>';
+  const LOCK = '<svg class="ico" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/></svg>';
+
   function statTile(field, label, value, unit) {
     const unitHtml = unit ? `<span class="stat-unit">${esc(unit)}</span>` : "";
     return `<div class="stat" data-field="${field}"><span class="stat-label">${esc(label)}${unitHtml}</span><span class="stat-value">${esc(value)}</span></div>`;
@@ -781,12 +974,15 @@
     const leds = view.leds
       .map((led) => {
         const entity = led.entity ? ` data-entity="${esc(led.entity)}"` : "";
-        return `<span class="led" data-key="${esc(led.key)}" data-color="${esc(led.color)}" title="${esc(led.title)}" style="left:${led.left};top:${led.top};background:${led.color};color:${led.color}"${entity}></span>`;
+        const port = led.kind === "link" ? ` data-port="${esc(led.key)}"` : "";
+        return `<span class="led" data-key="${esc(led.key)}" data-color="${esc(led.color)}" title="${esc(led.title)}" style="left:${led.left};top:${led.top};background:${led.color};color:${led.color}"${entity}${port}></span>`;
       })
       .join("");
     const watts = view.watts
       .map((watt) => {
-        return `<span class="watt" data-watt="${esc(watt.key)}" data-entity="${esc(watt.entity)}" style="left:${watt.left}">${esc(watt.text)}</span>`;
+        const bolt = watt.off || watt.text === "—" ? "" : `<span class="bolt">${BOLT}</span>`;
+        const lock = watt.locked ? `<span class="lock" title="${esc(s.lockedTitle)}">${LOCK}</span>` : "";
+        return `<span class="watt${watt.off ? " poe-off" : ""}" data-watt="${esc(watt.key)}" data-port="${esc(watt.key)}" style="left:${watt.left}">${bolt}${esc(watt.text)}${lock}</span>`;
       })
       .join("");
     const poe = view.summary.poe ? statTile("poe", s.poeTotal, view.summary.poe, "W") : "";
@@ -796,7 +992,12 @@
     const rows = view.showTable
       ? `<div class="grid">${view.rows
           .map((row) => {
-            return `<button class="row" type="button" data-port="${esc(row.key)}" data-entity="${esc(row.entity)}" title="${esc(row.name)}"><span class="dot" data-color="${esc(row.color)}" style="background:${row.color}"></span><span class="name">${esc(row.name)}</span><span class="spd">${esc(row.speed)}</span><span class="tr">${esc(row.rate)}</span></button>`;
+            const lock = row.locked ? `<span class="lock" title="${esc(s.lockedTitle)}">${LOCK}</span>` : "";
+            const speed = row.off || row.speed.indexOf(s.poeOff) === -1
+              ? esc(row.speed)
+              : esc(row.speed);
+            const bolt = !row.off && row.speed.indexOf(" W") !== -1 ? `<span class="bolt">${BOLT}</span>` : "";
+            return `<button class="row${row.off ? " poe-off" : ""}" type="button" data-port="${esc(row.key)}" data-entity="${esc(row.entity)}" title="${esc(row.name)}"><span class="dot" data-color="${esc(row.color)}" style="background:${row.color}"></span><span class="name">${esc(row.name)}${lock}</span><span class="spd">${bolt}${speed}</span><span class="tr">${esc(row.rate)}</span></button>`;
           })
           .join("")}</div>`
       : "";
@@ -887,31 +1088,136 @@
       this._signatureValue = signature;
       if (!this.shadowRoot) {
         this.attachShadow({ mode: "open" });
-        this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><div id="root"></div>`;
-        this.shadowRoot.getElementById("root").addEventListener("click", (event) => {
-          const target = event.target && event.target.closest("[data-entity]");
-          if (!target || !this._hass || !this._hass.states) return;
-          const entityId = target.getAttribute("data-entity");
-          if (!entityId || !this._hass.states[entityId]) return;
-          event.preventDefault();
-          this.dispatchEvent(
-            new CustomEvent("hass-more-info", {
-              bubbles: true,
-              composed: true,
-              detail: { entityId: entityId },
-            })
-          );
+        this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><div id="root"></div><div id="modal"></div>`;
+        this.shadowRoot.getElementById("root").addEventListener("click", (event) => this._onCardClick(event));
+        this.shadowRoot.getElementById("modal").addEventListener("click", (event) => this._onDialogClick(event));
+        this.shadowRoot.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && this._dialogKey) this._closeDialog();
         });
       }
       try {
         const view = buildModel(this._config, this._hass);
+        this._view = view;
         this.shadowRoot.getElementById("root").innerHTML = `<ha-card>${renderCard(view)}</ha-card>`;
+        this._renderDialog(view);
       } catch (error) {
         const message = error && error.message ? error.message : String(error);
         this.shadowRoot.getElementById("root").innerHTML =
           `<ha-card><div class="banner">${esc(message)}</div></ha-card>`;
       }
     }
+
+    _onCardClick(event) {
+      const target = event.target && event.target.closest("[data-port], [data-entity]");
+      if (!target || !this._hass) return;
+      const key = target.getAttribute("data-port");
+      if (key && this._config.enable_controls && this._canOpen(key)) {
+        event.preventDefault();
+        this._dialogKey = key;
+        this._renderDialog(this._view || buildModel(this._config, this._hass));
+        const dialog = this.shadowRoot.querySelector(".modal-card");
+        if (dialog) dialog.focus();
+        return;
+      }
+      const entityId = target.getAttribute("data-entity");
+      if (!entityId || !this._hass.states || !this._hass.states[entityId]) return;
+      event.preventDefault();
+      this.dispatchEvent(
+        new CustomEvent("hass-more-info", {
+          bubbles: true,
+          composed: true,
+          detail: { entityId: entityId },
+        })
+      );
+    }
+
+    _canOpen(key) {
+      const view = this._view || buildModel(this._config, this._hass);
+      const row = (view.rows || []).find((item) => item.key === key);
+      return !!(row && row.controllable);
+    }
+
+    _closeDialog() {
+      this._dialogKey = "";
+      const modal = this.shadowRoot && this.shadowRoot.getElementById("modal");
+      if (modal) modal.innerHTML = "";
+    }
+
+    _renderDialog(view) {
+      const modal = this.shadowRoot.getElementById("modal");
+      if (!modal) return;
+      if (!this._dialogKey || !this._config.enable_controls) {
+        modal.innerHTML = "";
+        return;
+      }
+      modal.innerHTML = renderPortDialog(view, this._dialogKey);
+    }
+
+    _onDialogClick(event) {
+      if (event.target.classList && event.target.classList.contains("modal")) {
+        this._closeDialog();
+        return;
+      }
+      const target = event.target && event.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.getAttribute("data-action");
+      if (action === "close") {
+        this._closeDialog();
+        return;
+      }
+      if (target.disabled) return;
+      const view = buildModel(this._config, this._hass);
+      const port = view.ports && view.ports[this._dialogKey];
+      const row = (view.rows || []).find((item) => item.key === this._dialogKey);
+      if (!port || !row || row.locked) return;
+      if (action === "poe-toggle" && port.poePresent && !isMissing(port.poe)) {
+        toggleEntity(this._hass, port.poeId);
+      }
+      if (action === "extend-toggle" && port.extendPresent && !isMissing(port.extend)) {
+        toggleEntity(this._hass, port.extendId);
+      }
+    }
+  }
+
+  function toggleEntity(hass, entityId) {
+    if (!hass || !entityId || typeof hass.callService !== "function") return;
+    hass.callService("switch", "toggle", { entity_id: entityId });
+  }
+
+  function renderPortDialog(view, key) {
+    const row = (view.rows || []).find((item) => item.key === key);
+    const port = view.ports && view.ports[key];
+    if (!row || !port) return "";
+    const s = view.strings;
+    const ask = s.turnOffAsk.replace("{port}", row.name);
+    let body = "";
+    if (row.locked) {
+      body += `<p class="warn"><b>${esc(s.lockedTitle)}.</b> ${esc(s.lockedBody)}</p>`;
+      if (row.lockedByMissing) body += `<p class="note">${esc(s.lockedMissing)}</p>`;
+    } else if (port.powerId && port.poePresent && isMissing(port.poe)) {
+      body += `<p class="note">${esc(s.poeUnavailable)}</p>`;
+    } else if (port.powerId && poeExplicitlyOff(port)) {
+      body += `<button class="action safe" type="button" data-action="poe-toggle">${esc(s.turnOn)}</button>`;
+    } else if (port.powerId && port.poePresent) {
+      if (view.confirmActions) {
+        body += `<p class="warn"><b>${esc(ask)}</b> ${esc(s.turnOffWarn)}</p>`;
+      }
+      body += `<button class="action" type="button" data-action="poe-toggle">${esc(s.turnOff)}</button>`;
+    }
+    const poeLine = port.powerId
+      ? `<div class="modal-poe${row.off ? " poe-off" : ""}">${row.off ? "" : `<span class="bolt">${BOLT}</span>`}${esc(powerText(port, s))}${row.locked ? `<span class="lock">${LOCK}</span>` : ""}</div>`
+      : "";
+    let extend = "";
+    if (port.extendPresent) {
+      const unavailable = isMissing(port.extend);
+      const on = String(port.extend).toLowerCase() === "on";
+      if (row.locked || unavailable) {
+        extend = `<div class="extend-row"><div><div class="extend-name">${esc(s.extend)}</div><div class="extend-state">${esc(unavailable ? s.extendUnavailable : on ? s.extendStateOn : s.extendStateOff)}</div></div></div>`;
+      } else {
+        extend = `<div class="extend-row"><div><div class="extend-name">${esc(s.extend)}</div><div class="extend-state">${esc(on ? s.extendStateOn : s.extendStateOff)}</div></div><button class="extend" type="button" data-action="extend-toggle" aria-pressed="${on ? "true" : "false"}">${esc(on ? s.extendStateOn : s.extendStateOff)}</button></div>`;
+      }
+    }
+    return `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(row.name)}"><div class="modal-card" tabindex="-1"><div class="modal-title">${esc(row.name)}${row.locked ? `<span class="lock">${LOCK}</span>` : ""}</div>${poeLine}${body}${extend}<button class="close" type="button" data-action="close">${esc(s.close)}</button></div></div>`;
   }
 
   const EDITOR_CSS = `
@@ -951,6 +1257,7 @@
       font-size: 14px;
     }
     label.check input { width: 18px; height: 18px; }
+    label.lock-check { margin-top: 4px; font-size: 12px; font-weight: 600; }
     #ports {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1017,7 +1324,7 @@
       const ports = spec.rows
         .map((key) => {
           const name = defaultName(model, key, s);
-          return `<div class="port"><label for="port-${esc(key)}">${esc(name)}</label><input id="port-${esc(key)}" data-port="${esc(key)}" type="text" placeholder="${esc(name)}"></div>`;
+          return `<div class="port"><label for="port-${esc(key)}">${esc(name)}</label><input id="port-${esc(key)}" data-port="${esc(key)}" type="text" placeholder="${esc(name)}"><label class="check lock-check"><input type="checkbox" data-lock="${esc(key)}"> ${esc(s.lock)}</label></div>`;
         })
         .join("");
       this.shadowRoot.getElementById("form").innerHTML = `
@@ -1041,6 +1348,10 @@
           <option value="cs">Čeština</option>
         </select>
         <label class="check"><input id="show_table" type="checkbox"> ${esc(s.showTable)}</label>
+        <label class="check"><input id="enable_controls" type="checkbox"> ${esc(s.controls)}</label>
+        <label class="check"><input id="confirm_actions" type="checkbox"> ${esc(s.confirmActions)}</label>
+        <div class="ports-title">${esc(s.lockedPorts)}</div>
+        <p class="hint">${esc(s.lockedHint)}</p>
         <div class="ports-title">${esc(s.portNames)}</div>
         <div id="ports">${ports}</div>
       `;
@@ -1071,6 +1382,15 @@
       }
       const tableEl = root.getElementById("show_table");
       if (tableEl && active !== tableEl) tableEl.checked = this._config.show_table !== false;
+      const controlsEl = root.getElementById("enable_controls");
+      if (controlsEl && active !== controlsEl) controlsEl.checked = this._config.enable_controls !== false;
+      const confirmEl = root.getElementById("confirm_actions");
+      if (confirmEl && active !== confirmEl) confirmEl.checked = this._config.confirm_actions !== false;
+      const locked = new Set(normalizeLocked(this._config.locked_ports));
+      root.querySelectorAll("[data-lock]").forEach((input) => {
+        if (input === active) return;
+        input.checked = locked.has(input.dataset.lock);
+      });
       const labels = this._config.port_labels || {};
       root.querySelectorAll("[data-port]").forEach((input) => {
         if (input === active) return;
@@ -1128,6 +1448,9 @@
           this.shadowRoot.querySelectorAll("[data-port]").forEach((input) => {
             input.value = "";
           });
+          this.shadowRoot.querySelectorAll("[data-lock]").forEach((input) => {
+            input.checked = false;
+          });
         }
       }
       if (target.id === "switch" && target.value) {
@@ -1160,15 +1483,24 @@
         const title = root.getElementById("title").value.trim();
         const language = root.getElementById("language").value || "auto";
         const show_table = root.getElementById("show_table").checked;
+        const enable_controls = root.getElementById("enable_controls").checked;
+        const confirm_actions = root.getElementById("confirm_actions").checked;
         const port_labels = {};
         root.querySelectorAll("[data-port]").forEach((input) => {
           const value = input.value.trim();
           if (value) port_labels[input.dataset.port] = value;
         });
+        const locked_ports = [];
+        root.querySelectorAll("[data-lock]").forEach((input) => {
+          if (input.checked) locked_ports.push(input.dataset.lock);
+        });
         const config = { model: model, prefix: prefix };
         if (title) config.title = title;
         if (language && language !== "auto") config.language = language;
         if (!show_table) config.show_table = false;
+        if (!enable_controls) config.enable_controls = false;
+        if (!confirm_actions) config.confirm_actions = false;
+        if (locked_ports.length) config.locked_ports = locked_ports;
         if (Object.keys(port_labels).length) config.port_labels = port_labels;
         this._config = Object.assign({}, config);
         this.dispatchEvent(

@@ -81,6 +81,36 @@ You can also type the prefix yourself. Open any entity for the switch. The id lo
 | `port_labels` | no | | Your own port names. GPS204 keys: `sfp`, `uplink`, `1`–`4`. GS108 keys: `1`–`8` |
 | `show_table` | no | `true` | Show or hide the port list |
 | `language` | no | `auto` | `auto` follows Home Assistant. `en` or `cs` forces English or Czech |
+| `enable_controls` | no | `true` | Turn this off to make the card read-only |
+| `confirm_actions` | no | `true` | Ask before turning PoE off |
+| `locked_ports` | no | | Ports that cannot be turned off from the card, for example `[1]` |
+
+## Turning a port on or off
+
+Tap a port on the picture or in the list.
+
+![Confirm before turning PoE off](images/card_poe_dialog.png)
+
+![A locked port stays powered](images/card_locked_dialog.png)
+
+- On a **GPS204**, ports 1–4 can switch PoE. Turning PoE off asks you first: devices powered from that port will lose power.
+- **Extend (250 m)** can be switched where sscpoe provides it: GPS204 ports 1–4, the up-link and the SFP, and every GS108 port.
+- The card cannot enable or disable a port’s data link. sscpoe does not expose that.
+
+A port with a small lock cannot be turned off from the card. Two things lock it:
+
+1. You list it under `locked_ports`, for example the port that powers Home Assistant.
+2. Its PoE switch entity is disabled or missing in Home Assistant (`switch.<prefix>_1_poe` and so on).
+
+If that switch entity is missing, the card still shows the port’s live wattage and still adds it to **Total PoE**. A port counts as 0 W only when its PoE switch exists and is **off**.
+
+```yaml
+type: custom:steamemo-switch-card
+model: gps204
+prefix: gps204v3xxxxxxxxxxxx
+locked_ports:
+  - 1
+```
 
 ### GPS204
 
@@ -95,6 +125,8 @@ port_labels:
   "1": Camera
 show_table: true
 language: auto
+locked_ports:
+  - 1
 ```
 
 The summary is active ports (out of 6), total PoE watts, voltage, and the download / upload total of all 6 ports.

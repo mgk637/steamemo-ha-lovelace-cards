@@ -143,7 +143,16 @@ assert(gps.summary.poe === "11.9", "PoE sum ignores the off port and the buggy t
 assert(gps.summary.voltage === "52.4", "voltage");
 assert(gps.summary.rx === "177.90", "GPS204 RX sum");
 assert(gps.summary.tx === "100.10", "GPS204 TX sum");
-assert(gps.watts.find((watt) => watt.key === "2").text === "off", "PoE off label");
+assert(gps.watts.find((watt) => watt.key === "2").text === "PoE off", "PoE off label");
+assert(gps.watts.find((watt) => watt.key === "2").off === true, "port 2 is explicitly off");
+delete hass.states["switch." + GPS + "_1_poe"];
+const protectedPort = api.buildModel({ model: "gps204", prefix: GPS, locked_ports: [1] }, hass);
+assert(protectedPort.summary.poe === "11.9", "missing PoE switch still counts wattage, got " + protectedPort.summary.poe);
+assert(protectedPort.watts.find((watt) => watt.key === "1").text === "3.6 W", "port 1 wattage stays visible");
+assert(protectedPort.rows.find((row) => row.key === "1").locked === true, "missing PoE switch locks the port");
+assert(protectedPort.rows.find((row) => row.key === "1").lockedByMissing === true, "lock reason is the missing switch");
+assert(protectedPort.rows.find((row) => row.key === "3").locked === false, "other ports stay unlocked");
+hass.states["switch." + GPS + "_1_poe"] = sensor("on");
 assert(!JSON.stringify(gps).includes("6.0.250513"), "firmware is not shown");
 assert(!JSON.stringify(gps).includes("Firmware"), "firmware name is not shown");
 
@@ -170,7 +179,7 @@ const czech = api.buildModel({ model: "gps204", prefix: GPS, language: "cs" }, h
 assert(czech.strings.active === "Aktivní porty", "Czech active label");
 assert(czech.strings.poeTotal === "PoE celkem", "Czech PoE label");
 assert(czech.rows.find((row) => row.key === "2").speed.includes("Odpojeno"), "Czech disconnected");
-assert(czech.watts.find((watt) => watt.key === "2").text === "vyp.", "Czech PoE off");
+assert(czech.watts.find((watt) => watt.key === "2").text === "PoE vypnuto", "Czech PoE off");
 
 if (failed) {
   console.error(failed + " failed");

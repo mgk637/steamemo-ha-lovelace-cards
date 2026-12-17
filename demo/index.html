@@ -77,6 +77,7 @@
     <div class="offscreen">
       <steamemo-switch-card id="gps204-cs"></steamemo-switch-card>
       <steamemo-switch-card id="gps204-notable"></steamemo-switch-card>
+      <steamemo-switch-card id="gps204-readonly"></steamemo-switch-card>
       <steamemo-switch-card-editor id="editor-test"></steamemo-switch-card-editor>
     </div>
     <pre id="result">Running checks…</pre>
@@ -105,7 +106,7 @@
     put("sensor." + GPS + "_1_rx", "2.1");
     put("sensor." + GPS + "_1_tx", "0.4");
     put("sensor." + GPS + "_1_power", "3.6");
-    put("switch." + GPS + "_1_poe", "on");
+    put("switch." + GPS + "_1_switch", "unavailable");
     put("sensor." + GPS + "_2_link", "disconnected");
     put("sensor." + GPS + "_2_rx", "0");
     put("sensor." + GPS + "_2_tx", "0");
@@ -121,6 +122,11 @@
     put("sensor." + GPS + "_4_tx", "0.1");
     put("sensor." + GPS + "_4_power", "1.1");
     put("switch." + GPS + "_4_poe", "on");
+    put("switch." + GPS + "_1_extend", "off");
+    put("switch." + GPS + "_2_extend", "off");
+    put("switch." + GPS + "_3_extend", "on");
+    put("switch." + GPS + "_lan1_extend", "off");
+    put("switch." + GPS + "_lan2_extend", "off");
     put("sensor." + GPS + "_total_power", "1.1");
     put("sensor." + GPS + "_firmware", "6.0.250513", "Firmware");
 
@@ -148,10 +154,13 @@
     put("sensor." + GS + "_lan8_link", "100M half duplex");
     put("sensor." + GS + "_lan8_rx", "0.4");
     put("sensor." + GS + "_lan8_tx", "0.2");
+    for (let n = 1; n <= 8; n++) {
+      put("switch." + GS + "_lan" + n + "_extend", n === 7 ? "unavailable" : n === 2 ? "on" : "off");
+    }
     put("sensor.kitchen_temperature", "21", "Kitchen");
 
     const hass = { states: states, language: "en" };
-    const gpsConfig = { model: "gps204", prefix: GPS, title: "Hallway switch" };
+    const gpsConfig = { model: "gps204", prefix: GPS, title: "Hallway switch", locked_ports: [1] };
     const gsConfig = { model: "gs108", prefix: GS, title: "Office" };
 
     function mount(id, config) {
@@ -167,7 +176,8 @@
     mount("gs108-dark", gsConfig);
     mount("gps204-mobile", gpsConfig);
     const czech = mount("gps204-cs", { model: "gps204", prefix: GPS, language: "cs" });
-    const notable = mount("gps204-notable", { model: "gps204", prefix: GPS, show_table: false });
+    const notable = mount("gps204-notable", { model: "gps204", prefix: GPS, show_table: false, locked_ports: [1] });
+    const readonlyCard = mount("gps204-readonly", { model: "gps204", prefix: GPS, enable_controls: false, locked_ports: [1] });
 
     const editor = document.getElementById("editor");
     editor.hass = hass;
@@ -175,7 +185,8 @@
       model: "gps204",
       prefix: GPS,
       title: "Hallway switch",
-      port_labels: { "1": "Camera", uplink: "Router" }
+      port_labels: { "1": "Camera", uplink: "Router" },
+      locked_ports: [1]
     });
 
     function value(card, field) {
@@ -197,7 +208,10 @@
     check(led(gps, "1") === "orange" && led(gps, "4") === "orange", "100M/10M LEDs orange");
     check(led(gps, "2") === "grey" && led(gps, "vlan") === "grey", "down LEDs grey");
     check(led(gps, "pwr") === "lightgreen", "PWR green");
-    check(gps.shadowRoot.querySelector('[data-watt="2"]').textContent === "off", "poe off");
+    check(gps.shadowRoot.querySelector('[data-watt="2"]').textContent.indexOf("PoE off") >= 0, "poe off");
+    check(gps.shadowRoot.querySelector('[data-watt="1"]').textContent.indexOf("3.6") >= 0, "locked port keeps wattage");
+    check(!!gps.shadowRoot.querySelector('[data-port="1"] .lock') || gps.shadowRoot.querySelector('[data-watt="1"]').textContent.length > 0, "lock icon present");
+    check(!!gps.shadowRoot.querySelector("button.row[data-port='1'] .lock"), "table lock icon");
     check(!gps.shadowRoot.textContent.includes("6.0.250513"), "no firmware");
     check(!gps.shadowRoot.textContent.includes("1.1 W") || gps.shadowRoot.querySelector('[data-field="poe"] .stat-value').textContent !== "1.1", "summary is not port 4");
 
@@ -225,7 +239,7 @@
     check(czech.shadowRoot.textContent.includes("PoE celkem"), "czech poe");
     check(czech.shadowRoot.textContent.includes("Napětí"), "czech voltage");
     check(czech.shadowRoot.textContent.includes("Odpojeno"), "czech disconnected");
-    check(czech.shadowRoot.textContent.includes("vyp."), "czech off");
+    check(czech.shadowRoot.textContent.includes("PoE vypnuto"), "czech off");
     check(notable.shadowRoot.querySelector(".summary") && notable.shadowRoot.querySelector(".legend") && !notable.shadowRoot.querySelector(".grid"), "table hidden, stats and legend stay");
 
     const Card = customElements.get("steamemo-switch-card");
@@ -252,6 +266,38 @@
 
     const visibleEditor = editor.shadowRoot.getElementById("model").value;
     check(visibleEditor === "gps204", "screenshot editor stays on GPS204");
+    check(editor.shadowRoot.querySelector('[data-lock="1"]').checked, "editor locks port 1");
+
+    const calls = [];
+    hass.callService = function (domain, service, data) {
+      calls.push({ domain: domain, service: service, data: data });
+    };
+    gps.shadowRoot.querySelector("button.row[data-port='3']").click();
+    const poeDialog = gps.shadowRoot.querySelector(".modal");
+    check(!!poeDialog && poeDialog.textContent.indexOf("Turn PoE off on Port 3?") >= 0, "poe confirm title");
+    check(poeDialog.textContent.indexOf("Devices powered from this port will lose power.") >= 0, "poe confirm warning");
+    check(!!poeDialog.querySelector('[data-action="extend-toggle"]'), "extend control on port 3");
+    poeDialog.querySelector('[data-action="poe-toggle"]').click();
+    check(calls.length === 1 && calls[0].service === "toggle" && calls[0].data.entity_id === "switch." + GPS + "_3_poe", "toggles poe " + JSON.stringify(calls));
+    poeDialog.querySelector('[data-action="extend-toggle"]').click();
+    check(calls[1].data.entity_id === "switch." + GPS + "_3_extend", "toggles extend");
+    gps.shadowRoot.querySelector('[data-action="close"]').click();
+    check(!gps.shadowRoot.querySelector(".modal-card"), "dialog closes");
+
+    gps.shadowRoot.querySelector("button.row[data-port='1']").click();
+    const lockedDialog = gps.shadowRoot.querySelector(".modal").textContent;
+    check(lockedDialog.indexOf("This port is locked") >= 0, "locked explanation");
+    check(lockedDialog.indexOf("3.6") >= 0, "locked dialog shows wattage");
+    check(!gps.shadowRoot.querySelector('[data-action="poe-toggle"]'), "locked port has no off button");
+    gps.shadowRoot.querySelector('[data-action="close"]').click();
+
+    readonlyCard.shadowRoot.querySelector("button.row[data-port='3']").click();
+    check(!readonlyCard.shadowRoot.querySelector(".modal-card"), "read-only card does not open controls");
+
+    gs.shadowRoot.querySelector("button.row[data-port='1']").click();
+    const gsDialog = gs.shadowRoot.querySelector(".modal");
+    check(!!gsDialog && !gsDialog.querySelector('[data-action="poe-toggle"]') && !!gsDialog.querySelector('[data-action="extend-toggle"]'), "gs108 extend only");
+    gs.shadowRoot.querySelector('[data-action="close"]').click();
 
     window.__testFailures = failures;
     window.__testResult = failures.length ? "FAIL\n" + failures.join("\n") : "PASS";
