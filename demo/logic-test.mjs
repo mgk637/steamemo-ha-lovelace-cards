@@ -181,6 +181,17 @@ assert(czech.strings.poeTotal === "PoE celkem", "Czech PoE label");
 assert(czech.rows.find((row) => row.key === "2").speed.includes("Odpojeno"), "Czech disconnected");
 assert(czech.watts.find((watt) => watt.key === "2").text === "PoE vypnuto", "Czech PoE off");
 
+const Card = registry.get("steamemo-switch-card");
+const layout = Object.create(Card.prototype);
+layout._config = { model: "gps204", prefix: "x", show_table: true };
+const grid = layout.getGridOptions();
+assert(grid.columns === 12 && grid.min_columns === 6 && grid.rows === "auto", "sections grid uses auto rows");
+assert(layout.getCardSize() === 7, "gps204 card size");
+layout._config.model = "gs108";
+assert(layout.getCardSize() === 8, "gs108 card size");
+layout._config.show_table = false;
+assert(layout.getCardSize() === 4, "card size without the port table");
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);
