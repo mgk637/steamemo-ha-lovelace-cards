@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.2";
 
   const STRINGS = {
     en: {
@@ -1050,16 +1050,15 @@
     }
 
     getCardSize() {
-      if (!this._config) return 4;
-      return this._config.show_table ? (this._config.model === "gs108" ? 7 : 6) : 3;
+      if (!this._config || this._config.show_table === false) return 4;
+      return this._config.model === "gs108" ? 8 : 7;
     }
 
     getGridOptions() {
-      const table = !this._config || this._config.show_table;
       return {
         columns: 12,
         min_columns: 6,
-        rows: table ? 6 : 3,
+        rows: "auto",
       };
     }
 
@@ -1493,14 +1492,24 @@
         root.querySelectorAll("[data-lock]").forEach((input) => {
           if (input.checked) locked_ports.push(input.dataset.lock);
         });
-        const config = { model: model, prefix: prefix };
+        const config = Object.assign({}, this._config || {});
+        config.type = (this._config && this._config.type) || "custom:steamemo-switch-card";
+        config.model = model;
+        config.prefix = prefix;
         if (title) config.title = title;
+        else delete config.title;
         if (language && language !== "auto") config.language = language;
+        else delete config.language;
         if (!show_table) config.show_table = false;
+        else delete config.show_table;
         if (!enable_controls) config.enable_controls = false;
+        else delete config.enable_controls;
         if (!confirm_actions) config.confirm_actions = false;
+        else delete config.confirm_actions;
         if (locked_ports.length) config.locked_ports = locked_ports;
+        else delete config.locked_ports;
         if (Object.keys(port_labels).length) config.port_labels = port_labels;
+        else delete config.port_labels;
         this._config = Object.assign({}, config);
         this.dispatchEvent(
           new CustomEvent("config-changed", {
