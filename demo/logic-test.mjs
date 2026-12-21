@@ -192,6 +192,61 @@ assert(layout.getCardSize() === 8, "gs108 card size");
 layout._config.show_table = false;
 assert(layout.getCardSize() === 4, "card size without the port table");
 
+const Editor = registry.get("steamemo-switch-card-editor");
+const editor = Object.create(Editor.prototype);
+const fields = {
+  model: { value: "gps204" },
+  prefix: { value: "gps204v3xxxxxxxxxxxx" },
+  title: { value: "" },
+  language: { value: "auto" },
+  show_table: { checked: true },
+  enable_controls: { checked: true },
+  confirm_actions: { checked: true },
+};
+const portInputs = [];
+const lockInputs = [];
+editor.shadowRoot = {
+  getElementById: (id) => fields[id],
+  querySelectorAll: (selector) => {
+    if (selector === "[data-port]") return portInputs;
+    if (selector === "[data-lock]") return lockInputs;
+    return [];
+  },
+};
+const frozen = Object.freeze({
+  type: "custom:steamemo-switch-card",
+  model: "gps204",
+  prefix: "gps204v3xxxxxxxxxxxx",
+  title: "Hallway",
+  language: "cs",
+  show_table: false,
+  enable_controls: false,
+  confirm_actions: false,
+  locked_ports: ["1"],
+  port_labels: { "1": "Camera" },
+  grid_options: Object.freeze({ rows: "auto", columns: 12 }),
+  visibility: Object.freeze([{ condition: "user" }]),
+});
+editor._config = frozen;
+let emitted = null;
+editor.dispatchEvent = (event) => {
+  emitted = event.detail.config;
+  return true;
+};
+editor._emit();
+assert(emitted && emitted.type === "custom:steamemo-switch-card", "editor emit keeps card type");
+assert(emitted.grid_options && emitted.grid_options.rows === "auto", "editor emit keeps grid_options");
+assert(emitted.visibility && emitted.visibility[0].condition === "user", "editor emit keeps visibility");
+assert(!("title" in emitted), "editor emit deletes title when cleared");
+assert(!("language" in emitted), "editor emit deletes language when automatic");
+assert(!("show_table" in emitted), "editor emit deletes show_table when default");
+assert(!("enable_controls" in emitted), "editor emit deletes enable_controls when default");
+assert(!("confirm_actions" in emitted), "editor emit deletes confirm_actions when default");
+assert(!("locked_ports" in emitted), "editor emit deletes locked_ports when none are locked");
+assert(!("port_labels" in emitted), "editor emit deletes port_labels when empty");
+assert(frozen.title === "Hallway" && frozen.show_table === false, "editor emit does not mutate a frozen config");
+assert(emitted !== frozen, "editor emit returns a new config object");
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);
